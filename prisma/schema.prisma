@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// -------------------------------------------------------------------
+// SISTEM MULTI-TENANT: Setiap Tenant (Kedai) mewakili satu pengguna
+// -------------------------------------------------------------------
+
+model Tenant {
+  id          String    @id @default(uuid())
+  storeName   String
+  ownerName   String
+  email       String    @unique
+  password    String    // Hash
+  createdAt   DateTime  @default(now())
+  
+  // Perhubungan (Satu Tenant mempunyai banyak produk dan transaksi)
+  products    Product[]
+  sales       Sale[]
+}
+
+model Product {
+  id          String    @id @default(uuid())
+  tenantId    String
+  name        String
+  price       Float
+  stock       Int       @default(0)
+  sku         String?
+  createdAt   DateTime  @default(now())
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  saleItems   SaleItem[]
+}
+
+model Sale {
+  id          String    @id @default(uuid())
+  tenantId    String
+  totalAmount Float
+  createdAt   DateTime  @default(now())
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  items       SaleItem[]
+}
+
+model SaleItem {
+  id          String    @id @default(uuid())
+  saleId      String
+  productId   String
+  quantity    Int
+  priceAtSale Float     // Harga sewaktu jualan, jika harga produk berubah
+
+  sale        Sale      @relation(fields: [saleId], references: [id])
+  product     Product   @relation(fields: [productId], references: [id])
+}
